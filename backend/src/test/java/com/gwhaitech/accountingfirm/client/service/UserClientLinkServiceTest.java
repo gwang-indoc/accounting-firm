@@ -17,12 +17,14 @@ import static org.mockito.Mockito.*;
 class UserClientLinkServiceTest {
 
     private ClientRepository repo;
+    private com.gwhaitech.accountingfirm.audit.service.AuditService auditService;
     private UserClientLinkService service;
 
     @BeforeEach
     void setUp() {
         repo = mock(ClientRepository.class);
-        service = new UserClientLinkService(repo);
+        auditService = mock(com.gwhaitech.accountingfirm.audit.service.AuditService.class);
+        service = new UserClientLinkService(repo, auditService);
     }
 
     private User user(long id, String email) {

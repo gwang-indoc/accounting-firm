@@ -62,6 +62,9 @@ class AdminExportControllerTest {
     @MockitoBean
     private AdminExportService adminExportService;
 
+    @MockitoBean
+    private com.gwhaitech.accountingfirm.audit.service.AuditService auditService;
+
     private static final Long ADMIN_ID = 99L;
 
     private static Authentication adminAuth() {

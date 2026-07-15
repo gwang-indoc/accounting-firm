@@ -31,6 +31,7 @@ class OAuth2SuccessHandlerTest {
     private JwtService mockJwtService;
     private JwtCookieHelper mockCookieHelper;
     private UserClientLinkService mockLinkService;
+    private com.gwhaitech.accountingfirm.audit.service.AuditService mockAuditService;
     private HttpServletRequest mockRequest;
     private HttpServletResponse mockResponse;
     private OAuth2SuccessHandler handler;
@@ -55,6 +56,7 @@ class OAuth2SuccessHandlerTest {
         mockJwtService = mock(JwtService.class);
         mockCookieHelper = mock(JwtCookieHelper.class);
         mockLinkService = mock(UserClientLinkService.class);
+        mockAuditService = mock(com.gwhaitech.accountingfirm.audit.service.AuditService.class);
         mockRequest = mock(HttpServletRequest.class);
         mockResponse = mock(HttpServletResponse.class);
 
@@ -72,6 +74,7 @@ class OAuth2SuccessHandlerTest {
             mockJwtService,
             mockCookieHelper,
             mockLinkService,
+            mockAuditService,
             "http://localhost:4200/admin/clients",
             "http://localhost:4200/portal/dashboard"
         );
@@ -159,7 +162,7 @@ class OAuth2SuccessHandlerTest {
     @Test
     void adminUser_redirectsToAdminClients() throws Exception {
         OAuth2SuccessHandler adminHandler = new OAuth2SuccessHandler(
-            mockUserRepo, mockJwtService, mockCookieHelper, mockLinkService,
+            mockUserRepo, mockJwtService, mockCookieHelper, mockLinkService, mockAuditService,
             "http://localhost:4200/admin/clients",
             "http://localhost:4200/portal/dashboard"
         );
@@ -199,9 +202,34 @@ class OAuth2SuccessHandlerTest {
     }
 
     @Test
+    void successfulLogin_recordsAuthLoginAuditWithGoogleMethod() throws Exception {
+        User savedUser = new User();
+        savedUser.setId(1L);
+        savedUser.setEmail("test@example.com");
+        savedUser.setName("Test User");
+        savedUser.setGoogleSub("google-sub-123");
+        savedUser.setRole("USER");
+        when(mockUserRepo.findByGoogleSub("google-sub-123")).thenReturn(Optional.empty());
+        when(mockUserRepo.save(any(User.class))).thenReturn(savedUser);
+        when(mockJwtService.issueToken(any(User.class))).thenReturn("jwt");
+
+        handler.onAuthenticationSuccess(mockRequest, mockResponse, buildAuth());
+
+        verify(mockAuditService).record(
+                org.mockito.ArgumentMatchers.eq(savedUser),
+                org.mockito.ArgumentMatchers.eq(com.gwhaitech.accountingfirm.audit.domain.AuditAction.AUTH_LOGIN),
+                org.mockito.ArgumentMatchers.eq(com.gwhaitech.accountingfirm.audit.domain.AuditResourceType.USER),
+                org.mockito.ArgumentMatchers.eq(1L),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq("Login"),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq(Map.of("method", "google")));
+    }
+
+    @Test
     void userRole_redirectsToPortalDashboard() throws Exception {
         OAuth2SuccessHandler userHandler = new OAuth2SuccessHandler(
-            mockUserRepo, mockJwtService, mockCookieHelper, mockLinkService,
+            mockUserRepo, mockJwtService, mockCookieHelper, mockLinkService, mockAuditService,
             "http://localhost:4200/admin/clients",
             "http://localhost:4200/portal/dashboard"
         );

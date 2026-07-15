@@ -32,10 +32,21 @@ class ClientRepositoryTest {
     ClientDocumentRepository docRepo;
 
     @Autowired
+    ClientEngagementHistoryRepository engagementHistoryRepo;
+
+    @Autowired
+    ClientEngagementRepository engagementRepo;
+
+    @Autowired
     TestEntityManager em;
 
     @org.junit.jupiter.api.BeforeEach
     void cleanup() {
+        // FK order: history → engagements → documents → clients. Residual dev data
+        // (clients with engagements) otherwise fails the clients deleteAll; all
+        // deletions roll back with the test transaction.
+        engagementHistoryRepo.deleteAll();
+        engagementRepo.deleteAll();
         docRepo.deleteAll();
         repo.deleteAll();
     }

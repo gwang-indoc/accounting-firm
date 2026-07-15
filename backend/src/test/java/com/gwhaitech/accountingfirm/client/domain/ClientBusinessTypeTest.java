@@ -31,12 +31,21 @@ class ClientBusinessTypeTest {
     ClientDocumentRepository docRepo;
 
     @Autowired
+    ClientEngagementHistoryRepository engagementHistoryRepo;
+
+    @Autowired
+    ClientEngagementRepository engagementRepo;
+
+    @Autowired
     TestEntityManager em;
 
     private User admin;
 
     @BeforeEach
     void setup() {
+        // FK order: history → engagements → documents → clients (see ClientRepositoryTest)
+        engagementHistoryRepo.deleteAll();
+        engagementRepo.deleteAll();
         docRepo.deleteAll();
         repo.deleteAll();
         admin = new User();

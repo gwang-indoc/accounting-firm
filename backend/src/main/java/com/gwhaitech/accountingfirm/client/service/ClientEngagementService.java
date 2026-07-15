@@ -1,5 +1,8 @@
 package com.gwhaitech.accountingfirm.client.service;
 
+import com.gwhaitech.accountingfirm.audit.domain.AuditAction;
+import com.gwhaitech.accountingfirm.audit.domain.AuditResourceType;
+import com.gwhaitech.accountingfirm.audit.service.AuditService;
 import com.gwhaitech.accountingfirm.auth.domain.User;
 import com.gwhaitech.accountingfirm.auth.domain.UserRepository;
 import com.gwhaitech.accountingfirm.client.domain.*;
@@ -18,7 +21,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ClientEngagementService {
@@ -30,23 +35,30 @@ public class ClientEngagementService {
     private final ClientRepository clientRepository;
     private final UserRepository userRepository;
     private final JavaMailSender mailSender;
+    private final AuditService auditService;
 
     public ClientEngagementService(ClientEngagementRepository engagementRepository,
                                    ClientEngagementHistoryRepository historyRepository,
                                    ClientRepository clientRepository,
                                    UserRepository userRepository,
-                                   JavaMailSender mailSender) {
+                                   JavaMailSender mailSender,
+                                   AuditService auditService) {
         this.engagementRepository = engagementRepository;
         this.historyRepository = historyRepository;
         this.clientRepository = clientRepository;
         this.userRepository = userRepository;
         this.mailSender = mailSender;
+        this.auditService = auditService;
     }
 
     private Client findClientForAdmin(Long clientId, Long adminId) {
         Client client = clientRepository.findById(clientId)
                 .orElseThrow(() -> new ClientNotFoundException(clientId));
         if (!client.getAdminId().equals(adminId)) {
+            // REQUIRES_NEW: the exception rolls the caller back — a same-transaction
+            // audit row would vanish with it
+            auditService.recordDetached(AuditAction.ACCESS_DENIED, AuditResourceType.CLIENT,
+                    clientId, clientId, "Access denied: caller does not own client " + clientId, null, null);
             throw new ClientAccessDeniedException(clientId);
         }
         return client;
@@ -72,6 +84,14 @@ public class ClientEngagementService {
         history.setChangedBy(adminId);
         history.setChangedAt(saved.getUpdatedAt());
         historyRepository.save(history);
+
+        Map<String, Object> newValues = new LinkedHashMap<>();
+        newValues.put("taxYear", taxYear);
+        if (name != null) newValues.put("name", name);
+        auditService.record(AuditAction.ENGAGEMENT_CREATED, AuditResourceType.ENGAGEMENT,
+                saved.getId(), clientId,
+                "Engagement created: " + (name != null ? name : "tax year " + taxYear),
+                null, newValues);
 
         return toDto(saved);
     }
@@ -101,6 +121,14 @@ public class ClientEngagementService {
         history.setChangedAt(saved.getUpdatedAt());
         history.setNote(note);
         historyRepository.save(history);
+
+        Map<String, Object> oldValues = Map.of("status", previous.name());
+        Map<String, Object> newValues = new LinkedHashMap<>();
+        newValues.put("status", newStatus.name());
+        if (note != null) newValues.put("note", note);
+        auditService.record(AuditAction.ENGAGEMENT_STATUS_CHANGED, AuditResourceType.ENGAGEMENT,
+                saved.getId(), clientId, "Status: " + previous + " → " + newStatus,
+                oldValues, newValues);
 
         sendNotificationIfApplicable(clientId, newStatus);
 

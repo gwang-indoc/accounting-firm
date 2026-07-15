@@ -1,5 +1,8 @@
 package com.gwhaitech.accountingfirm.auth.handler;
 
+import com.gwhaitech.accountingfirm.audit.domain.AuditAction;
+import com.gwhaitech.accountingfirm.audit.domain.AuditResourceType;
+import com.gwhaitech.accountingfirm.audit.service.AuditService;
 import com.gwhaitech.accountingfirm.auth.domain.User;
 import com.gwhaitech.accountingfirm.auth.domain.UserRepository;
 import com.gwhaitech.accountingfirm.auth.service.JwtCookieHelper;
@@ -15,6 +18,7 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.util.Map;
 
 @Component
 public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
@@ -23,6 +27,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
     private final JwtService jwtService;
     private final JwtCookieHelper jwtCookieHelper;
     private final UserClientLinkService userClientLinkService;
+    private final AuditService auditService;
     private final String adminRedirectUri;
     private final String userRedirectUri;
 
@@ -31,12 +36,14 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
             JwtService jwtService,
             JwtCookieHelper jwtCookieHelper,
             UserClientLinkService userClientLinkService,
+            AuditService auditService,
             @Value("${app.oauth2.redirect-uri.admin:http://localhost:4200/admin/clients}") String adminRedirectUri,
             @Value("${app.oauth2.redirect-uri.user:http://localhost:4200/portal/dashboard}") String userRedirectUri) {
         this.userRepository = userRepository;
         this.jwtService = jwtService;
         this.jwtCookieHelper = jwtCookieHelper;
         this.userClientLinkService = userClientLinkService;
+        this.auditService = auditService;
         this.adminRedirectUri = adminRedirectUri;
         this.userRedirectUri = userRedirectUri;
     }
@@ -65,6 +72,10 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
         String token = jwtService.issueToken(user);
         response.addCookie(jwtCookieHelper.buildJwtCookie(token));
+
+        // explicit actor: the SecurityContext principal here is the raw OAuth2User, not our User
+        auditService.record(user, AuditAction.AUTH_LOGIN, AuditResourceType.USER,
+                user.getId(), null, "Login", null, Map.of("method", "google"));
 
         String target = "ADMIN".equals(user.getRole()) ? adminRedirectUri : userRedirectUri;
         response.sendRedirect(target);

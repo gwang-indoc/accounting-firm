@@ -1,5 +1,8 @@
 package com.gwhaitech.accountingfirm.messaging.service;
 
+import com.gwhaitech.accountingfirm.audit.domain.AuditAction;
+import com.gwhaitech.accountingfirm.audit.domain.AuditResourceType;
+import com.gwhaitech.accountingfirm.audit.service.AuditService;
 import com.gwhaitech.accountingfirm.client.domain.ClientRepository;
 import com.gwhaitech.accountingfirm.client.exception.ClientNotFoundException;
 import com.gwhaitech.accountingfirm.messaging.domain.*;
@@ -22,15 +25,18 @@ public class MessagingService {
     private final MessageRepository messageRepo;
     private final ClientRepository clientRepo;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditService auditService;
 
     public MessagingService(MessageThreadRepository threadRepo,
                             MessageRepository messageRepo,
                             ClientRepository clientRepo,
-                            ApplicationEventPublisher eventPublisher) {
+                            ApplicationEventPublisher eventPublisher,
+                            AuditService auditService) {
         this.threadRepo = threadRepo;
         this.messageRepo = messageRepo;
         this.clientRepo = clientRepo;
         this.eventPublisher = eventPublisher;
+        this.auditService = auditService;
     }
 
     @Transactional
@@ -52,6 +58,8 @@ public class MessagingService {
         m.setBody(body);
         messageRepo.save(m);
         eventPublisher.publishEvent(new MessagePostedEvent(saved, m));
+        auditService.record(AuditAction.THREAD_CREATED, AuditResourceType.MESSAGE_THREAD,
+                saved.getId(), clientId, "Thread created: " + subject, null, null);
 
         return toThreadDto(saved, List.of(toMessageDto(m)));
     }
@@ -74,6 +82,8 @@ public class MessagingService {
         m.setBody(body);
         messageRepo.save(m);
         eventPublisher.publishEvent(new MessagePostedEvent(saved, m));
+        auditService.record(AuditAction.THREAD_CREATED, AuditResourceType.MESSAGE_THREAD,
+                saved.getId(), client.getId(), "Thread created: " + subject, null, null);
 
         return toThreadDto(saved, java.util.List.of(toMessageDto(m)));
     }
@@ -94,8 +104,10 @@ public class MessagingService {
         m.setSenderType(SenderType.ADMIN);
         m.setSenderUserId(adminUserId);
         m.setBody(body);
-        messageRepo.save(m);
+        Message savedMessage = messageRepo.save(m);
         eventPublisher.publishEvent(new MessagePostedEvent(t, m));
+        auditService.record(AuditAction.MESSAGE_POSTED, AuditResourceType.MESSAGE,
+                savedMessage.getId(), t.getClientId(), "Message posted in thread: " + t.getSubject(), null, null);
         return toMessageDto(m);
     }
 
@@ -113,8 +125,10 @@ public class MessagingService {
         m.setSenderType(SenderType.CLIENT);
         m.setSenderUserId(callerUserId);
         m.setBody(body);
-        messageRepo.save(m);
+        Message savedMessage = messageRepo.save(m);
         eventPublisher.publishEvent(new MessagePostedEvent(t, m));
+        auditService.record(AuditAction.MESSAGE_POSTED, AuditResourceType.MESSAGE,
+                savedMessage.getId(), t.getClientId(), "Message posted in thread: " + t.getSubject(), null, null);
         return toMessageDto(m);
     }
 

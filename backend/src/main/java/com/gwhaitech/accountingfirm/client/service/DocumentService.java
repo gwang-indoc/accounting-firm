@@ -1,5 +1,8 @@
 package com.gwhaitech.accountingfirm.client.service;
 
+import com.gwhaitech.accountingfirm.audit.domain.AuditAction;
+import com.gwhaitech.accountingfirm.audit.domain.AuditResourceType;
+import com.gwhaitech.accountingfirm.audit.service.AuditService;
 import com.gwhaitech.accountingfirm.client.domain.ClientDocument;
 import com.gwhaitech.accountingfirm.client.domain.ClientDocumentRepository;
 import com.gwhaitech.accountingfirm.client.domain.ClientRepository;
@@ -26,15 +29,18 @@ public class DocumentService {
     private final ClientDocumentRepository clientDocumentRepository;
     private final ClientRepository clientRepository;
     private final FileUploadValidator fileUploadValidator;
+    private final AuditService auditService;
 
     public DocumentService(LocalStorageService localStorageService,
                            ClientDocumentRepository clientDocumentRepository,
                            ClientRepository clientRepository,
-                           FileUploadValidator fileUploadValidator) {
+                           FileUploadValidator fileUploadValidator,
+                           AuditService auditService) {
         this.localStorageService = localStorageService;
         this.clientDocumentRepository = clientDocumentRepository;
         this.clientRepository = clientRepository;
         this.fileUploadValidator = fileUploadValidator;
+        this.auditService = auditService;
     }
 
     @Transactional
@@ -75,6 +81,9 @@ public class DocumentService {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        auditService.record(AuditAction.DOCUMENT_UPLOADED, AuditResourceType.DOCUMENT,
+                saved.getId(), clientId,
+                "Uploaded: " + filename + " (" + file.getSize() + " bytes)", null, null);
         return new DocumentUploadResult(toDto(saved), isNew);
     }
 
@@ -96,6 +105,8 @@ public class DocumentService {
         // Delete DB record first — if file delete fails, @Transactional rolls back the DB delete
         clientDocumentRepository.delete(doc);
         localStorageService.delete(filePath);
+        auditService.record(AuditAction.DOCUMENT_DELETED, AuditResourceType.DOCUMENT,
+                docId, doc.getClientId(), "Deleted: " + doc.getFilename(), null, null);
     }
 
     @Transactional(readOnly = true)
@@ -109,6 +120,9 @@ public class DocumentService {
     public Resource getDocumentForDownload(long docId) {
         ClientDocument doc = clientDocumentRepository.findById(docId)
                 .orElseThrow(() -> new DocumentNotFoundException("Document not found: " + docId));
+        // REQUIRES_NEW: this method's transaction is read-only — a joined write would not flush
+        auditService.recordDetached(AuditAction.DOCUMENT_DOWNLOADED, AuditResourceType.DOCUMENT,
+                docId, doc.getClientId(), "Downloaded: " + doc.getFilename(), null, null);
         return new FileSystemResource(localStorageService.resolve(doc.getFilePath()));
     }
 

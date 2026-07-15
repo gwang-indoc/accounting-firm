@@ -29,6 +29,7 @@ class ClientEngagementEmailTest {
     @Mock private ClientRepository clientRepository;
     @Mock private UserRepository userRepository;
     @Mock private JavaMailSender mailSender;
+    @Mock private com.gwhaitech.accountingfirm.audit.service.AuditService auditService;
 
     private ClientEngagementService service;
 
@@ -41,7 +42,7 @@ class ClientEngagementEmailTest {
     void setUp() {
         service = new ClientEngagementService(
                 engagementRepository, historyRepository,
-                clientRepository, userRepository, mailSender);
+                clientRepository, userRepository, mailSender, auditService);
     }
 
     private ClientEngagement stubEngagement(EngagementStatus current) {

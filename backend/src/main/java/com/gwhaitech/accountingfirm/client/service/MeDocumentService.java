@@ -1,5 +1,8 @@
 package com.gwhaitech.accountingfirm.client.service;
 
+import com.gwhaitech.accountingfirm.audit.domain.AuditAction;
+import com.gwhaitech.accountingfirm.audit.domain.AuditResourceType;
+import com.gwhaitech.accountingfirm.audit.service.AuditService;
 import com.gwhaitech.accountingfirm.auth.domain.User;
 import com.gwhaitech.accountingfirm.client.domain.Client;
 import com.gwhaitech.accountingfirm.client.domain.ClientDocument;
@@ -20,7 +23,9 @@ import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -32,15 +37,18 @@ public class MeDocumentService {
     private final ClientDocumentRepository documentRepository;
     private final LocalStorageService storage;
     private final FileUploadValidator fileUploadValidator;
+    private final AuditService auditService;
 
     public MeDocumentService(ClientRepository clientRepository,
                              ClientDocumentRepository documentRepository,
                              LocalStorageService storage,
-                             FileUploadValidator fileUploadValidator) {
+                             FileUploadValidator fileUploadValidator,
+                             AuditService auditService) {
         this.clientRepository = clientRepository;
         this.documentRepository = documentRepository;
         this.storage = storage;
         this.fileUploadValidator = fileUploadValidator;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -93,6 +101,10 @@ public class MeDocumentService {
             throw new UncheckedIOException(e);
         }
 
+        auditService.record(AuditAction.DOCUMENT_UPLOADED, AuditResourceType.DOCUMENT,
+                saved.getId(), client.getId(),
+                "Uploaded: " + filename + " (" + file.getSize() + " bytes)", null, null);
+
         return new MyDocumentsDto.Item(
                 saved.getId(),
                 (int) saved.getYear(),
@@ -123,6 +135,14 @@ public class MeDocumentService {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        // one row per ZIP request, not one per document; REQUIRES_NEW because this
+        // method's transaction is read-only
+        Map<String, Object> newValues = new LinkedHashMap<>();
+        newValues.put("year", year);
+        newValues.put("documentIds", docs.stream().map(ClientDocument::getId).toList());
+        auditService.recordDetached(AuditAction.DOCUMENTS_BULK_DOWNLOADED, AuditResourceType.DOCUMENT,
+                null, client.getId(),
+                "ZIP download, year " + year + ", " + docs.size() + " documents", null, newValues);
     }
 
     @Transactional(readOnly = true)
@@ -134,6 +154,9 @@ public class MeDocumentService {
         if (!doc.getClientId().equals(client.getId())) {
             throw new DocumentNotFoundException("Document not found: " + docId);
         }
+        // REQUIRES_NEW: this method's transaction is read-only — a joined write would not flush
+        auditService.recordDetached(AuditAction.DOCUMENT_DOWNLOADED, AuditResourceType.DOCUMENT,
+                docId, client.getId(), "Downloaded: " + doc.getFilename(), null, null);
         return new DownloadInfo(doc.getFilename(), doc.getMimeType(), storage.resolve(doc.getFilePath()));
     }
 

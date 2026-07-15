@@ -52,6 +52,9 @@ class DocumentServiceTest {
     @Mock
     private FileUploadValidator fileUploadValidator;
 
+    @Mock
+    private com.gwhaitech.accountingfirm.audit.service.AuditService auditService;
+
     @InjectMocks
     private DocumentService documentService;
 

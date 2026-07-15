@@ -1,5 +1,8 @@
 package com.gwhaitech.accountingfirm.client.service;
 
+import com.gwhaitech.accountingfirm.audit.domain.AuditAction;
+import com.gwhaitech.accountingfirm.audit.domain.AuditResourceType;
+import com.gwhaitech.accountingfirm.audit.service.AuditService;
 import com.gwhaitech.accountingfirm.auth.domain.User;
 import com.gwhaitech.accountingfirm.client.domain.Client;
 import com.gwhaitech.accountingfirm.client.domain.ClientRepository;
@@ -17,9 +20,11 @@ public class UserClientLinkService {
     private static final Logger log = LoggerFactory.getLogger(UserClientLinkService.class);
 
     private final ClientRepository clientRepository;
+    private final AuditService auditService;
 
-    public UserClientLinkService(ClientRepository clientRepository) {
+    public UserClientLinkService(ClientRepository clientRepository, AuditService auditService) {
         this.clientRepository = clientRepository;
+        this.auditService = auditService;
     }
 
     @Transactional
@@ -59,5 +64,9 @@ public class UserClientLinkService {
         Client target = unlinked.get();
         target.setUserId(user.getId());
         clientRepository.save(target);
+        // explicit actor: runs during login, before the SecurityContext is populated
+        auditService.record(user, AuditAction.USER_CLIENT_LINKED, AuditResourceType.USER,
+                user.getId(), target.getId(),
+                "Auto-linked user " + user.getEmail() + " to client " + target.getId(), null, null);
     }
 }

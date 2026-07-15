@@ -71,6 +71,9 @@ class AuthEmailControllerTest {
     @MockitoBean
     private JwtCookieHelper jwtCookieHelper;
 
+    @MockitoBean
+    private com.gwhaitech.accountingfirm.audit.service.AuditService auditService;
+
     @BeforeEach
     void setUpCookieMock() {
         when(jwtCookieHelper.buildJwtCookie(anyString())).thenAnswer(inv -> {
@@ -85,6 +88,79 @@ class AuthEmailControllerTest {
         u.setId(1L); u.setEmail("existing@example.com");
         u.setName("Existing User"); u.setRole("USER");
         return u;
+    }
+
+    // ---- audit tests ----
+
+    @Test
+    void verifyCode_failure_recordsAuthLoginFailedWithMaskedEmail() throws Exception {
+        when(emailLoginCodeService.verify("existing@example.com", "000000")).thenReturn(false);
+
+        mockMvc.perform(post("/api/auth/email/verify-code")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email":"existing@example.com","code":"000000"}
+                        """))
+                .andExpect(status().isUnauthorized());
+
+        verify(auditService).recordUnauthenticated(
+                org.mockito.ArgumentMatchers.eq("e***@example.com"),
+                org.mockito.ArgumentMatchers.eq(com.gwhaitech.accountingfirm.audit.domain.AuditAction.AUTH_LOGIN_FAILED),
+                org.mockito.ArgumentMatchers.eq(com.gwhaitech.accountingfirm.audit.domain.AuditResourceType.USER),
+                org.mockito.ArgumentMatchers.contains("e***@example.com"),
+                org.mockito.ArgumentMatchers.eq(java.util.Map.of("method", "email_otp")));
+    }
+
+    @Test
+    void verifyCode_successExistingUser_recordsAuthLogin() throws Exception {
+        User user = existingUser();
+        when(emailLoginCodeService.verify("existing@example.com", "123456")).thenReturn(true);
+        when(userRepository.findByEmail("existing@example.com")).thenReturn(java.util.Optional.of(user));
+        when(jwtService.issueToken(user)).thenReturn("jwt");
+
+        mockMvc.perform(post("/api/auth/email/verify-code")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email":"existing@example.com","code":"123456"}
+                        """))
+                .andExpect(status().isOk());
+
+        verify(auditService).record(
+                org.mockito.ArgumentMatchers.eq(user),
+                org.mockito.ArgumentMatchers.eq(com.gwhaitech.accountingfirm.audit.domain.AuditAction.AUTH_LOGIN),
+                org.mockito.ArgumentMatchers.eq(com.gwhaitech.accountingfirm.audit.domain.AuditResourceType.USER),
+                org.mockito.ArgumentMatchers.eq(1L),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq("Login"),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq(java.util.Map.of("method", "email_otp")));
+    }
+
+    @Test
+    void completeSignup_recordsUserSignedUp() throws Exception {
+        when(jwtService.validateSignupToken("signup-token")).thenReturn("new@example.com");
+        User created = new User();
+        created.setId(9L); created.setEmail("new@example.com");
+        created.setName("New User"); created.setRole("USER");
+        when(userRepository.save(any(User.class))).thenReturn(created);
+        when(jwtService.issueToken(created)).thenReturn("jwt");
+
+        mockMvc.perform(post("/api/auth/email/complete-signup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"signupToken":"signup-token","name":"New User"}
+                        """))
+                .andExpect(status().isOk());
+
+        verify(auditService).record(
+                org.mockito.ArgumentMatchers.eq(created),
+                org.mockito.ArgumentMatchers.eq(com.gwhaitech.accountingfirm.audit.domain.AuditAction.USER_SIGNED_UP),
+                org.mockito.ArgumentMatchers.eq(com.gwhaitech.accountingfirm.audit.domain.AuditResourceType.USER),
+                org.mockito.ArgumentMatchers.eq(9L),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq("Signup via email OTP"),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.isNull());
     }
 
     // ---- request-code tests ----

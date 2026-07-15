@@ -47,6 +47,7 @@ class MeDocumentServiceTest {
     private ClientDocumentRepository docRepo;
     private LocalStorageService storage;
     private FileUploadValidator fileUploadValidator;
+    private com.gwhaitech.accountingfirm.audit.service.AuditService auditService;
     private MeDocumentService service;
 
     @BeforeEach
@@ -57,7 +58,8 @@ class MeDocumentServiceTest {
         StorageProperties props = new StorageProperties(
                 tempDir, 10, 100, List.of("pdf", "jpg", "jpeg", "png", "xlsx", "xls", "csv", "doc", "docx"));
         fileUploadValidator = new FileUploadValidator(props);
-        service = new MeDocumentService(clientRepo, docRepo, storage, fileUploadValidator);
+        auditService = mock(com.gwhaitech.accountingfirm.audit.service.AuditService.class);
+        service = new MeDocumentService(clientRepo, docRepo, storage, fileUploadValidator, auditService);
     }
 
     private User user(long id) {
@@ -238,7 +240,7 @@ class MeDocumentServiceTest {
         LocalStorageService realStorage = new LocalStorageService(tempDir);
         StorageProperties props = new StorageProperties(tempDir, 10, 100, List.of("pdf", "jpg", "jpeg", "png", "xlsx", "xls", "csv", "doc", "docx"));
         FileUploadValidator realValidator = new FileUploadValidator(props);
-        MeDocumentService svc = new MeDocumentService(clientRepo, docRepo, realStorage, realValidator);
+        MeDocumentService svc = new MeDocumentService(clientRepo, docRepo, realStorage, realValidator, auditService);
 
         MockMultipartFile file = new MockMultipartFile(
                 "file", "T4-2024.pdf", "application/pdf", PDF_BYTES);

@@ -68,6 +68,9 @@ class AuthControllerTest {
     @MockitoBean
     private JwtCookieHelper jwtCookieHelper;
 
+    @MockitoBean
+    private com.gwhaitech.accountingfirm.audit.service.AuditService auditService;
+
     @BeforeEach
     void setUpCookieMocks() {
         when(jwtCookieHelper.clearJwtCookie()).thenReturn(new Cookie("jwt", "") {{
@@ -115,6 +118,34 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, org.hamcrest.Matchers.containsString("jwt=")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, org.hamcrest.Matchers.containsString("Max-Age=0")));
+    }
+
+    @Test
+    void logout_withOurUserPrincipal_recordsAuthLogout() throws Exception {
+        User user = testUser();
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+            user, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+
+        mockMvc.perform(post("/api/auth/logout").with(authentication(auth)))
+                .andExpect(status().isOk());
+
+        org.mockito.Mockito.verify(auditService).record(
+                org.mockito.ArgumentMatchers.eq(user),
+                org.mockito.ArgumentMatchers.eq(com.gwhaitech.accountingfirm.audit.domain.AuditAction.AUTH_LOGOUT),
+                org.mockito.ArgumentMatchers.eq(com.gwhaitech.accountingfirm.audit.domain.AuditResourceType.USER),
+                org.mockito.ArgumentMatchers.eq(1L),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq("Logout"),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.isNull());
+    }
+
+    @Test
+    void logout_withoutAuthentication_returns200AndRecordsNothing() throws Exception {
+        mockMvc.perform(post("/api/auth/logout"))
+                .andExpect(status().isOk());
+
+        org.mockito.Mockito.verifyNoInteractions(auditService);
     }
 
     @Test

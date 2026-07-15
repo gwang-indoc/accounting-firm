@@ -1,5 +1,8 @@
 package com.gwhaitech.accountingfirm.client.service;
 
+import com.gwhaitech.accountingfirm.audit.domain.AuditAction;
+import com.gwhaitech.accountingfirm.audit.domain.AuditResourceType;
+import com.gwhaitech.accountingfirm.audit.service.AuditService;
 import com.gwhaitech.accountingfirm.auth.domain.User;
 import com.gwhaitech.accountingfirm.auth.domain.UserRepository;
 import com.gwhaitech.accountingfirm.client.domain.Client;
@@ -40,15 +43,18 @@ public class AdminExportService {
     private final ClientDocumentRepository documentRepository;
     private final LocalStorageService storage;
     private final UserRepository userRepository;
+    private final AuditService auditService;
 
     public AdminExportService(ClientRepository clientRepository,
                               ClientDocumentRepository documentRepository,
                               LocalStorageService storage,
-                              UserRepository userRepository) {
+                              UserRepository userRepository,
+                              AuditService auditService) {
         this.clientRepository = clientRepository;
         this.documentRepository = documentRepository;
         this.storage = storage;
         this.userRepository = userRepository;
+        this.auditService = auditService;
     }
 
     public void validateRequest(ExportRequest request) {
@@ -67,6 +73,12 @@ public class AdminExportService {
         List<Client> clients = clientRepository.findAllById(clientIds);
         for (Client c : clients) {
             if (!adminId.equals(c.getAdminId())) {
+                // REQUIRES_NEW: the exception rolls the caller back — a same-transaction
+                // audit row would vanish with it
+                auditService.recordDetached(AuditAction.ACCESS_DENIED, AuditResourceType.CLIENT,
+                        c.getId(), c.getId(),
+                        "Access denied: export requested for client " + c.getId() + " not owned by caller",
+                        null, null);
                 throw new ClientAccessDeniedException(c.getId());
             }
         }

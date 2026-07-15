@@ -1,5 +1,8 @@
 package com.gwhaitech.accountingfirm.auth.controller;
 
+import com.gwhaitech.accountingfirm.audit.domain.AuditAction;
+import com.gwhaitech.accountingfirm.audit.domain.AuditResourceType;
+import com.gwhaitech.accountingfirm.audit.service.AuditService;
 import com.gwhaitech.accountingfirm.auth.domain.User;
 import com.gwhaitech.accountingfirm.auth.domain.UserRepository;
 import com.gwhaitech.accountingfirm.auth.exception.RateLimitException;
@@ -31,19 +34,22 @@ public class AuthEmailController {
     private final JwtService jwtService;
     private final JwtCookieHelper jwtCookieHelper;
     private final UserClientLinkService userClientLinkService;
+    private final AuditService auditService;
 
     public AuthEmailController(EmailLoginCodeService emailLoginCodeService,
                                JavaMailSender mailSender,
                                UserRepository userRepository,
                                JwtService jwtService,
                                JwtCookieHelper jwtCookieHelper,
-                               UserClientLinkService userClientLinkService) {
+                               UserClientLinkService userClientLinkService,
+                               AuditService auditService) {
         this.emailLoginCodeService = emailLoginCodeService;
         this.mailSender = mailSender;
         this.userRepository = userRepository;
         this.jwtService = jwtService;
         this.jwtCookieHelper = jwtCookieHelper;
         this.userClientLinkService = userClientLinkService;
+        this.auditService = auditService;
     }
 
     record RequestCodeRequest(@NotBlank @Email String email) {}
@@ -78,6 +84,11 @@ public class AuthEmailController {
                                                           HttpServletResponse response) {
         boolean verified = emailLoginCodeService.verify(req.email(), req.code());
         if (!verified) {
+            // brute-force signal — masked email, IP/user-agent captured by AuditService
+            auditService.recordUnauthenticated(AuditService.maskEmail(req.email()),
+                    AuditAction.AUTH_LOGIN_FAILED, AuditResourceType.USER,
+                    "Email OTP failure for " + AuditService.maskEmail(req.email()),
+                    Map.of("method", "email_otp"));
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
@@ -87,6 +98,8 @@ public class AuthEmailController {
             String token = jwtService.issueToken(user);
             response.addCookie(jwtCookieHelper.buildJwtCookie(token));
             userClientLinkService.linkIfPossible(user);
+            auditService.record(user, AuditAction.AUTH_LOGIN, AuditResourceType.USER,
+                    user.getId(), null, "Login", null, Map.of("method", "email_otp"));
             return ResponseEntity.ok(Map.of("status", "authenticated"));
         }
 
@@ -116,6 +129,8 @@ public class AuthEmailController {
         String token = jwtService.issueToken(user);
         response.addCookie(jwtCookieHelper.buildJwtCookie(token));
         userClientLinkService.linkIfPossible(user);
+        auditService.record(user, AuditAction.USER_SIGNED_UP, AuditResourceType.USER,
+                user.getId(), null, "Signup via email OTP", null, null);
         return ResponseEntity.ok().build();
     }
 

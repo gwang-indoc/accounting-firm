@@ -50,6 +50,7 @@ class DocumentControllerSecurityTest {
 
     @MockitoBean private JwtAuthFilter jwtAuthFilter;
     @MockitoBean private OAuth2SuccessHandler oAuth2SuccessHandler;
+    @MockitoBean private com.gwhaitech.accountingfirm.auth.handler.OAuth2FailureHandler oAuth2FailureHandler;
     @MockitoBean private DocumentService documentService;
     @MockitoBean private ClientService clientService;
 

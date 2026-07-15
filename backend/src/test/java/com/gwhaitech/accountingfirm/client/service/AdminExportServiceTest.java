@@ -39,6 +39,9 @@ class AdminExportServiceTest {
     @Mock private LocalStorageService storage;
     @Mock private UserRepository userRepository;
 
+    @Mock
+    private com.gwhaitech.accountingfirm.audit.service.AuditService auditService;
+
     @InjectMocks
     private AdminExportService adminExportService;
 

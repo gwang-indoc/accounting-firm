@@ -1,5 +1,8 @@
 package com.gwhaitech.accountingfirm.client.controller;
 
+import com.gwhaitech.accountingfirm.audit.domain.AuditAction;
+import com.gwhaitech.accountingfirm.audit.domain.AuditResourceType;
+import com.gwhaitech.accountingfirm.audit.service.AuditService;
 import com.gwhaitech.accountingfirm.auth.domain.User;
 import com.gwhaitech.accountingfirm.client.domain.Client;
 import com.gwhaitech.accountingfirm.client.dto.ExportRequest;
@@ -12,16 +15,20 @@ import org.springframework.web.bind.annotation.*;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/clients")
 public class AdminExportController {
 
     private final AdminExportService adminExportService;
+    private final AuditService auditService;
 
-    public AdminExportController(AdminExportService adminExportService) {
+    public AdminExportController(AdminExportService adminExportService, AuditService auditService) {
         this.adminExportService = adminExportService;
+        this.auditService = auditService;
     }
 
     @PostMapping("/export")
@@ -57,6 +64,17 @@ public class AdminExportController {
             response.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
             adminExportService.streamCombinedZip(clients, request.year(), response.getOutputStream());
         }
+
+        // one row per export request, after the stream completed successfully
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("clientIds", request.clientIds());
+        if (request.year() != null) details.put("year", request.year());
+        details.put("includeMetadata", request.includeMetadata());
+        details.put("includeDocuments", request.includeDocuments());
+        auditService.record(AuditAction.DATA_EXPORTED, AuditResourceType.EXPORT,
+                null, null, "Exported " + clients.size() + " clients"
+                        + (request.year() != null ? ", year " + request.year() : ""),
+                null, details);
     }
 
     @GetMapping("/ids")

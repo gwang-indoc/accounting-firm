@@ -23,6 +23,7 @@ class MessagingServiceTest {
     private MessageRepository messageRepo;
     private ClientRepository clientRepo;
     private ApplicationEventPublisher eventPublisher;
+    private com.gwhaitech.accountingfirm.audit.service.AuditService auditService;
     private MessagingService service;
 
     @BeforeEach
@@ -31,7 +32,8 @@ class MessagingServiceTest {
         messageRepo = mock(MessageRepository.class);
         clientRepo = mock(ClientRepository.class);
         eventPublisher = mock(ApplicationEventPublisher.class);
-        service = new MessagingService(threadRepo, messageRepo, clientRepo, eventPublisher);
+        auditService = mock(com.gwhaitech.accountingfirm.audit.service.AuditService.class);
+        service = new MessagingService(threadRepo, messageRepo, clientRepo, eventPublisher, auditService);
     }
 
     @Test

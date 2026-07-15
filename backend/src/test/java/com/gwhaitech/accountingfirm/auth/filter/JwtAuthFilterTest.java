@@ -117,6 +117,14 @@ class JwtAuthFilterTest {
     @MockitoBean
     private RateLimiter rateLimiter;
 
+    // satisfies AuthController/AuthEmailController/AdminExportController constructor wiring
+    @MockitoBean
+    private com.gwhaitech.accountingfirm.audit.service.AuditService auditService;
+
+    // satisfies AdminEngagementController/ClientEngagementController constructor wiring
+    @MockitoBean
+    private com.gwhaitech.accountingfirm.client.service.ClientEngagementService clientEngagementService;
+
     @Test
     void validJwtCookie_setsAuthenticatedPrincipal() throws Exception {
         User user = new User();

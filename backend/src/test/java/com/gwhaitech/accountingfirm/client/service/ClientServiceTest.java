@@ -44,6 +44,9 @@ class ClientServiceTest {
     @Mock
     private ClientEngagementRepository engagementRepository;
 
+    @Mock
+    private com.gwhaitech.accountingfirm.audit.service.AuditService auditService;
+
     @InjectMocks
     private ClientService clientService;
 

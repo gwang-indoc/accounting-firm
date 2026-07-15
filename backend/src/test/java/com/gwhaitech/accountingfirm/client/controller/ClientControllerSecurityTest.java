@@ -49,6 +49,9 @@ class ClientControllerSecurityTest {
     @MockitoBean
     private OAuth2SuccessHandler oAuth2SuccessHandler;
 
+    @MockitoBean
+    private com.gwhaitech.accountingfirm.auth.handler.OAuth2FailureHandler oAuth2FailureHandler;
+
     @Autowired
     private MockMvc mockMvc;
 
