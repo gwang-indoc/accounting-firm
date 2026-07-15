@@ -125,6 +125,10 @@ class JwtAuthFilterTest {
     @MockitoBean
     private com.gwhaitech.accountingfirm.client.service.ClientEngagementService clientEngagementService;
 
+    // satisfies AuditController constructor wiring
+    @MockitoBean
+    private com.gwhaitech.accountingfirm.audit.service.AuditQueryService auditQueryService;
+
     @Test
     void validJwtCookie_setsAuthenticatedPrincipal() throws Exception {
         User user = new User();

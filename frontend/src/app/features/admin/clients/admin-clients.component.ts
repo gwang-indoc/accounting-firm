@@ -154,6 +154,10 @@ export class AdminClientsComponent implements OnInit {
     this.router.navigate(['/admin/clients', client.id, 'workflow']);
   }
 
+  openAudit(client: ClientDto): void {
+    this.router.navigate(['/admin/clients', client.id, 'audit']);
+  }
+
   onWorkflowStateFilterChange(value: string): void {
     this.workflowStateFilter.set(value);
     this.page.set(1);

@@ -131,6 +131,7 @@
                 }
               </button>
               <button mat-button class="action-btn action-workflow" data-testid="client-workflow-btn" (click)="openWorkflow(client)">Workflow</button>
+              <button mat-button class="action-btn action-audit" data-testid="client-audit-btn" (click)="openAudit(client)">{{ 'clients.audit' | translate }}</button>
             </td>
           </tr>
         } @empty {

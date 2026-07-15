@@ -1,0 +1,150 @@
+<div class="admin-audit">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">{{ 'audit.title' | translate }}</h1>
+      <p class="page-subtitle">{{ 'audit.subtitle' | translate: {count: totalElements()} }}</p>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="filter-field filter-grow">
+      <span class="filter-icon">⌕</span>
+      <input data-testid="audit-filter-search"
+             class="filter-input"
+             [attr.placeholder]="'audit.searchPlaceholder' | translate"
+             [value]="q()"
+             (input)="onSearchInput($any($event.target).value)" />
+    </div>
+    <div class="filter-field">
+      <input data-testid="audit-filter-date-from" type="date" class="filter-input date-input"
+             [value]="dateFrom()" (change)="onDateFromChange($any($event.target).value)" />
+      <span class="date-sep">–</span>
+      <input data-testid="audit-filter-date-to" type="date" class="filter-input date-input"
+             [value]="dateTo()" (change)="onDateToChange($any($event.target).value)" />
+    </div>
+    <div class="filter-field">
+      <select data-testid="audit-filter-family" class="filter-select"
+              [value]="family()" (change)="onFamilyChange($any($event.target).value)">
+        <option value="">{{ 'audit.allActions' | translate }}</option>
+        @for (f of families; track f) {
+          <option [value]="f">{{ 'audit.family.' + f | translate }}</option>
+        }
+      </select>
+    </div>
+    <div class="filter-field">
+      <select data-testid="audit-filter-client" class="filter-select"
+              [value]="clientId() ?? ''" (change)="onClientChange($any($event.target).value)">
+        <option value="">{{ 'audit.allClients' | translate }}</option>
+        @for (client of clients(); track client.id) {
+          <option [value]="client.id">{{ client.name }}</option>
+        }
+      </select>
+    </div>
+    <div class="filter-field">
+      <span class="filter-icon">@</span>
+      <input data-testid="audit-filter-actor"
+             class="filter-input"
+             [attr.placeholder]="'audit.actorPlaceholder' | translate"
+             [value]="actorEmail()"
+             (input)="onActorInput($any($event.target).value)" />
+    </div>
+  </div>
+
+  @if (hasActiveFilters()) {
+    <div class="chips-row" data-testid="audit-filter-chips">
+      @if (q()) {
+        <button class="fchip" (click)="clearFilter('q')">"{{ q() }}" <span class="x">✕</span></button>
+      }
+      @if (dateFrom() || dateTo()) {
+        <button class="fchip" (click)="clearFilter('dates')">{{ dateFrom() || '…' }} – {{ dateTo() || '…' }} <span class="x">✕</span></button>
+      }
+      @if (family()) {
+        <button class="fchip" (click)="clearFilter('family')">{{ 'audit.family.' + family() | translate }} <span class="x">✕</span></button>
+      }
+      @if (clientId() != null) {
+        <button class="fchip" (click)="clearFilter('clientId')">{{ clientName(clientId()) }} <span class="x">✕</span></button>
+      }
+      @if (actorEmail()) {
+        <button class="fchip" (click)="clearFilter('actorEmail')">{{ actorEmail() }} <span class="x">✕</span></button>
+      }
+      <button class="clear-all" data-testid="audit-clear-filters" (click)="clearAllFilters()">{{ 'audit.clearAll' | translate }}</button>
+    </div>
+  }
+
+  <div class="table-card">
+    <table class="audit-table">
+      <thead>
+        <tr>
+          <th class="caret-col"></th>
+          <th>{{ 'audit.when' | translate }}</th>
+          <th>{{ 'audit.actor' | translate }}</th>
+          <th>{{ 'audit.action' | translate }}</th>
+          <th>{{ 'audit.client' | translate }}</th>
+          <th>{{ 'audit.description' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr data-testid="audit-row"
+              class="audit-row"
+              [class.sec-row]="isSecurity(row)"
+              [class.expanded]="expandedId() === row.id"
+              (click)="toggleExpand(row.id)">
+            <td class="caret-col caret">{{ expandedId() === row.id ? '▾' : '▸' }}</td>
+            <td class="when-cell">{{ row.performedAt | date:'MMM d · HH:mm' }}</td>
+            <td class="actor-cell">
+              <span class="avz" [class.client]="row.actorRole !== 'ADMIN'">{{ initials(row.actorEmail) }}</span>
+              <span class="actor-email">{{ row.actorEmail }}</span>
+            </td>
+            <td><span class="chip" [attr.data-family]="familyOf(row.action)">{{ actionLabel(row.action) }}</span></td>
+            <td class="muted-cell">{{ clientName(row.clientId) }}</td>
+            <td class="desc-cell">{{ row.description ?? '—' }}</td>
+          </tr>
+          @if (expandedId() === row.id) {
+            <tr class="expand-row" data-testid="audit-expand">
+              <td colspan="6">
+                @if (diffRows(row).length > 0) {
+                  <div class="difftray" data-testid="audit-diff">
+                    <span class="dh">{{ 'audit.field' | translate }}</span>
+                    <span class="dh">{{ 'audit.before' | translate }}</span>
+                    <span class="dh">{{ 'audit.after' | translate }}</span>
+                    @for (diff of diffRows(row); track diff.field) {
+                      <span class="fname">{{ diff.field }}</span>
+                      <span class="old">{{ diff.oldValue }}</span>
+                      <span class="new">{{ diff.newValue }}</span>
+                    }
+                  </div>
+                }
+                <div class="meta-line">
+                  {{ row.ipAddress ?? '—' }} · {{ row.userAgent ?? '—' }} · {{ 'audit.record' | translate }} #{{ row.id }}
+                </div>
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td colspan="6" class="empty-cell" data-testid="audit-empty">
+              @if (loading()) {
+                {{ 'audit.loading' | translate }}
+              } @else if (hasActiveFilters()) {
+                {{ 'audit.noMatches' | translate }}
+              } @else {
+                {{ 'audit.empty' | translate }}
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (totalElements() > pageSize) {
+    <div class="pagination">
+      <button mat-stroked-button data-testid="audit-prev-page" [disabled]="isFirstPage()" (click)="prevPage()">{{ 'clients.prevPage' | translate }}</button>
+      <span class="page-indicator" data-testid="audit-page-indicator">{{ 'clients.pageIndicator' | translate: {page: page(), totalPages: totalPages()} }}</span>
+      <button mat-stroked-button data-testid="audit-next-page" [disabled]="isLastPage()" (click)="nextPage()">{{ 'clients.nextPage' | translate }}</button>
+    </div>
+  }
+
+  <a mat-button routerLink="/admin/clients" class="back-link">← {{ 'audit.backToClients' | translate }}</a>
+</div>

@@ -16,6 +16,9 @@
         <a mat-button routerLink="/admin/clients" routerLinkActive="active" data-testid="admin-clients-nav-link">
           {{ 'navbar.clientManagement' | translate }}
         </a>
+        <a mat-button routerLink="/admin/audit" routerLinkActive="active" data-testid="admin-audit-nav-link">
+          {{ 'navbar.auditLog' | translate }}
+        </a>
       } @else {
         <a mat-button routerLink="/portal/dashboard" routerLinkActive="active" data-testid="dashboard-nav-link">
           {{ 'navbar.portalDashboard' | translate }}

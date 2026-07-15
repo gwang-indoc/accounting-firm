@@ -1,0 +1,344 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #0f172a;
+}
+
+.admin-audit {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 96px 24px 48px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.page-title {
+  color: #f1f5f9;
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.page-subtitle {
+  color: #94a3b8;
+  font-size: 13px;
+  margin: 0;
+}
+
+/* ── filters ─────────────────────────────────────────── */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.filter-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 0 10px;
+}
+
+.filter-grow {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.filter-icon {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.filter-input,
+.filter-select {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #e2e8f0;
+  font-size: 13px;
+  padding: 9px 0;
+  width: 100%;
+}
+
+.filter-select option {
+  background: #1e293b;
+  color: #e2e8f0;
+}
+
+.date-input {
+  width: 128px;
+  color-scheme: dark;
+}
+
+.date-sep {
+  color: #64748b;
+}
+
+/* ── active-filter chips ─────────────────────────────── */
+
+.chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+.fchip .x {
+  color: #94a3b8;
+}
+
+.clear-all {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ── table ───────────────────────────────────────────── */
+
+.table-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.audit-table th {
+  text-align: left;
+  color: #38bdf8;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  padding: 12px 12px;
+  border-bottom: 1px solid #334155;
+}
+
+.audit-table td {
+  color: #cbd5e1;
+  font-size: 13px;
+  padding: 10px 12px;
+  border-top: 1px solid #243347;
+  vertical-align: middle;
+}
+
+.audit-row {
+  cursor: pointer;
+}
+
+.audit-row:hover td {
+  background: rgba(56, 189, 248, 0.04);
+}
+
+.audit-row.expanded td {
+  background: rgba(56, 189, 248, 0.06);
+  border-bottom: none;
+}
+
+/* security events: orange stripe + tint so they stay visible while scrolling */
+.sec-row td {
+  background: rgba(251, 146, 60, 0.05);
+}
+
+.sec-row td:first-child {
+  box-shadow: inset 3px 0 0 #fb923c;
+}
+
+.caret-col {
+  width: 26px;
+}
+
+.caret {
+  color: #64748b;
+  font-size: 10px;
+}
+
+.when-cell {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #94a3b8;
+}
+
+.actor-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.actor-email {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.avz {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  background: #1e3a5f;
+  color: #7dd3fc;
+}
+
+.avz.client {
+  background: #3b2f4f;
+  color: #c4b5fd;
+}
+
+.muted-cell {
+  color: #94a3b8;
+}
+
+.desc-cell {
+  color: #94a3b8;
+  max-width: 380px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-cell {
+  text-align: center;
+  color: #64748b;
+  padding: 32px 12px;
+}
+
+/* ── action chips (six families, docs/audit-log-design.md §7.1) ── */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  padding: 2px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.chip[data-family="create"]   { color: #6ee7b7; background: rgba(52, 211, 153, 0.13); }
+.chip[data-family="update"]   { color: #fcd34d; background: rgba(251, 191, 36, 0.13); }
+.chip[data-family="delete"]   { color: #f87171; background: rgba(248, 113, 113, 0.13); }
+.chip[data-family="transfer"] { color: #c4b5fd; background: rgba(167, 139, 250, 0.14); }
+.chip[data-family="auth"]     { color: #7dd3fc; background: rgba(56, 189, 248, 0.13); }
+.chip[data-family="security"] { color: #fb923c; background: rgba(251, 146, 60, 0.15); }
+
+/* ── expanded row: field diff + meta ─────────────────── */
+
+.expand-row td {
+  background: rgba(56, 189, 248, 0.04);
+  padding: 4px 12px 14px 38px;
+}
+
+.difftray {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, max-content));
+  gap: 4px 26px;
+  background: #0b1120;
+  border: 1px solid #24304a;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.difftray .dh {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #64748b;
+  padding-bottom: 4px;
+}
+
+.difftray .fname {
+  color: #94a3b8;
+}
+
+.difftray .old {
+  color: #fca5a5;
+  text-decoration: line-through;
+  text-decoration-color: rgba(252, 165, 165, 0.5);
+}
+
+.difftray .new {
+  color: #6ee7b7;
+}
+
+.meta-line {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: #64748b;
+}
+
+/* ── pagination / back ───────────────────────────────── */
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.pagination button {
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+.page-indicator {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.back-link {
+  display: inline-block;
+  margin-top: 24px;
+  color: #94a3b8 !important;
+}

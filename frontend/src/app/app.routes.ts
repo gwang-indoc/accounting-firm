@@ -76,6 +76,18 @@ export const routes: Routes = [
     canActivate: [authGuard, adminGuard],
   },
   {
+    path: 'admin/audit',
+    loadComponent: () =>
+      import('./features/admin/audit/admin-audit.component').then(m => m.AdminAuditComponent),
+    canActivate: [authGuard, adminGuard],
+  },
+  {
+    path: 'admin/clients/:id/audit',
+    loadComponent: () =>
+      import('./features/admin/client-audit/admin-client-audit.component').then(m => m.AdminClientAuditComponent),
+    canActivate: [authGuard, adminGuard],
+  },
+  {
     path: 'admin/clients/:id/documents',
     loadComponent: () =>
       import('./features/admin/client-documents/admin-client-documents.component').then(m => m.AdminClientDocumentsComponent),

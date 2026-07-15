@@ -329,6 +329,14 @@
   background: rgba(167, 139, 250, 0.1) !important;
 }
 
+.action-audit {
+  color: #fb923c !important;
+}
+
+.action-audit:hover {
+  background: rgba(251, 146, 60, 0.1) !important;
+}
+
 /* ── Export toolbar ────────────────────────────── */
 
 .export-toolbar {

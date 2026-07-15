@@ -1,0 +1,42 @@
+<div class="client-audit">
+  <header class="db-header">
+    <a routerLink="/admin/clients" class="db-back" data-testid="back-btn">← {{ 'audit.backToClients' | translate }}</a>
+    <h1 class="db-title">{{ 'audit.clientTitle' | translate }}</h1>
+  </header>
+
+  @if (securityCount() > 0) {
+    <div class="sec-alert" data-testid="audit-security-alert">
+      ⚠&nbsp;{{ 'audit.securityAlert' | translate: {count: securityCount()} }}
+      <a class="sec-link" data-testid="audit-security-review"
+         [routerLink]="['/admin/audit']"
+         [queryParams]="{ clientId: clientId(), family: 'security' }">{{ 'audit.review' | translate }} →</a>
+    </div>
+  }
+
+  @for (group of dayGroups(); track group.key) {
+    <p class="db-day" data-testid="audit-day-header">
+      {{ group.label }}
+      <span class="cnt">{{ 'audit.eventCount' | translate: {count: group.items.length} }}</span>
+    </p>
+    <div class="db-rail">
+      @for (entry of group.items; track entry.id) {
+        <div class="db-item" [class.sec]="isSecurity(entry)" data-testid="audit-entry">
+          <span class="db-node" [attr.data-family]="familyOf(entry.action)">{{ nodeIcon(entry.action) }}</span>
+          <span class="db-text">
+            <b>{{ entry.actorEmail }}</b> — {{ sentence(entry) }}
+            <span class="tm">{{ entry.performedAt | date:'h:mm a' }}</span>
+          </span>
+        </div>
+      }
+    </div>
+  } @empty {
+    @if (!loading()) {
+      <p class="db-empty" data-testid="audit-empty">{{ 'audit.clientEmpty' | translate }}</p>
+    }
+  }
+
+  @if (canLoadMore()) {
+    <button mat-stroked-button class="load-more" data-testid="audit-load-more"
+            [disabled]="loading()" (click)="loadMore()">{{ 'audit.loadMore' | translate }}</button>
+  }
+</div>
